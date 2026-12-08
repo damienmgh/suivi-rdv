@@ -415,7 +415,7 @@ const CONFIG = {
   supabaseUrl: "https://qexfitgmhzpgengmbxqk.supabase.co",
   supabaseKey: "sb_publishable_h-VgO27UVILom4l6YFsSdA_wd46MdJf"   // clé publique, protégée par les règles d'accès de la base
 };
-const APP_VERSION = "2026.12.08-1815";
+const APP_VERSION = "2026.12.08-1830";
 const ETAPES = ["1-À contacter","2-Tentative en cours","3-RDV proposé","4-RDV fixé","5-RDV réalisé","6-Recontacter plus tard","7-Refus / hors cible"];
 const ET_COLORS = ["#8F9298","#5468A8","#C77700","#24346C","#2E7D32","#6B6E74","#B71C1C"];
 const LIEUX = ["Sur site client","Atelier Machelen","Atelier Anvers","Teams / visio","Téléphone","Salon / événement"];
@@ -2085,10 +2085,11 @@ function printList() {
   const nAl = L.filter(f => alerte(f)).length, nRdv = L.filter(f => f.etape === ETAPES[3]).length, nFlag = L.filter(f => f.flag === true).length;
   const rows = L.map(f => `<tr class="${f.flag === true ? "p-flag" : ""}"><td><b>${f.flag === true ? "⚑ " : ""}${esc(f.soc)}</b>${f.ref ? `<br><span class="p-mut">${esc(f.ref)}</span>` : ""}</td><td>${esc(f.contact)}${f.tel ? `<br><span class="p-mut">${esc(f.tel)}</span>` : ""}</td>
     <td>${esc([f.pays, f.zone].filter(Boolean).join(" · "))}</td><td>${pPrio(f.prio)}</td><td>${esc(f.etape)}</td><td>${pAl(alerte(f))}</td>
-    <td class="p-nw">${fr(f.relance)}</td><td class="p-nw">${f.dateRDV ? "<b>" + fr(f.dateRDV) + "</b><br>" + esc(f.heure) : ""}</td><td>${esc(f.resp)}</td><td>${esc(f.objet)}</td></tr>`).join("");
+    <td class="p-nw">${fr(f.relance)}</td><td class="p-nw">${f.dateRDV ? "<b>" + fr(f.dateRDV) + "</b><br>" + esc(f.heure) : ""}</td><td>${esc(f.resp)}</td><td>${esc(f.objet)}</td>
+    <td class="p-nw">${fCree(f)}</td><td class="p-nw">${fMaj(f).replace("<small>", "<br><span class=\"p-mut\">").replace("</small>", "</span>")}</td></tr>`).join("");
   doPrint(printHead("Liste des fiches", crit.length ? "Filtres : " + crit.join(", ") : "Toutes les fiches", "Suivi des rendez-vous") +
     `<div class="p-kpis">${pKpi("Fiches", L.length)}${pKpi("Avec alerte", nAl, nAl ? "crit" : "")}${pKpi("RDV fixés", nRdv, "ok")}${pKpi("Flaguées", nFlag, nFlag ? "warn" : "")}</div>` +
-    `<table class="p-table"><colgroup><col style="width:18%"><col style="width:14%"><col style="width:8%"><col style="width:6%"><col style="width:11%"><col style="width:10%"><col style="width:7%"><col style="width:7%"><col style="width:6%"><col style="width:13%"></colgroup><thead><tr><th>Société</th><th>Contact</th><th>Zone</th><th>Prio</th><th>Étape</th><th>Alerte</th><th>Relance</th><th>RDV</th><th>Resp.</th><th>Objet</th></tr></thead><tbody>${rows || `<tr><td colspan="10" class="p-none">Aucune fiche.</td></tr>`}</tbody></table>`, "landscape", "Liste des fiches");
+    `<table class="p-table"><colgroup><col style="width:15%"><col style="width:12%"><col style="width:7%"><col style="width:5%"><col style="width:10%"><col style="width:9%"><col style="width:7%"><col style="width:7%"><col style="width:5%"><col style="width:9%"><col style="width:7%"><col style="width:7%"></colgroup><thead><tr><th>Société</th><th>Contact</th><th>Zone</th><th>Prio</th><th>Étape</th><th>Alerte</th><th>Relance</th><th>RDV</th><th>Resp.</th><th>Objet</th><th>Créée le</th><th>Modifiée le</th></tr></thead><tbody>${rows || `<tr><td colspan="12" class="p-none">Aucune fiche.</td></tr>`}</tbody></table>`, "landscape", "Liste des fiches");
 }
 function printFiche(f) {
   const a = alerte(f), kv = pKv;

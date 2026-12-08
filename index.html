@@ -243,6 +243,7 @@ tr.tot td{font-weight:700;background:var(--surface-2);border-top:2px solid var(-
 .ag-chip{display:block;width:100%;text-align:left;border:0;border-left:3px solid var(--accent);background:var(--accent-soft);color:var(--ink);font-size:12px;padding:3px 6px;border-radius:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ag-chip.done{border-left-color:var(--ok);background:var(--surface-2);color:var(--muted)}
 .ag-chip b{font-variant-numeric:tabular-nums}
+td.dmaj small{display:block;color:var(--muted);font-size:11px}
 .ag-cell.indispo{background:repeating-linear-gradient(135deg,var(--surface-2) 0 6px,transparent 6px 12px)}
 .ag-ind,.tg-ad .ag-ind{display:block;width:100%;border-left:3px solid var(--crit);background:var(--surface-2);color:var(--muted);font-size:12px;padding:3px 6px;border-radius:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tg-ind{position:absolute;left:0;right:0;z-index:0;pointer-events:none;border-left:3px solid var(--crit);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--crit) 14%,transparent) 0 6px,transparent 6px 12px)}
@@ -414,7 +415,7 @@ const CONFIG = {
   supabaseUrl: "https://qexfitgmhzpgengmbxqk.supabase.co",
   supabaseKey: "sb_publishable_h-VgO27UVILom4l6YFsSdA_wd46MdJf"   // clé publique, protégée par les règles d'accès de la base
 };
-const APP_VERSION = "2026.11.20-1145";
+const APP_VERSION = "2026.12.08-1815";
 const ETAPES = ["1-À contacter","2-Tentative en cours","3-RDV proposé","4-RDV fixé","5-RDV réalisé","6-Recontacter plus tard","7-Refus / hors cible"];
 const ET_COLORS = ["#8F9298","#5468A8","#C77700","#24346C","#2E7D32","#6B6E74","#B71C1C"];
 const LIEUX = ["Sur site client","Atelier Machelen","Atelier Anvers","Teams / visio","Téléphone","Salon / événement"];
@@ -549,7 +550,7 @@ const SupaStore = {
   client() { if (!sb) sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey, { auth: { persistSession: true, detectSessionInUrl: true } }); return sb; },
   async session() { const { data } = await this.client().auth.getSession(); return data.session; },
   fromDb(r, map) {
-    const o = { id: r.id, modif: r.updated_at ? fr(r.updated_at.slice(0,10)) + " " + r.updated_at.slice(11,16) + " par " + (r.updated_by || "?") : "" };
+    const o = { id: r.id, maj: r.updated_at || "", majPar: r.updated_by || "", modif: r.updated_at ? fr(r.updated_at.slice(0,10)) + " " + r.updated_at.slice(11,16) + " par " + (r.updated_by || "?") : "" };
     for (const [k, c] of Object.entries(map)) o[k] = r[c] === null || r[c] === undefined ? "" : r[c];
     return o;
   },
@@ -851,6 +852,11 @@ function dashOffres() {
 }
 const rdvIn = x => S.fiches.filter(f => f.etape === ETAPES[3] && f.dateRDV && f.dateRDV >= x.du && f.dateRDV <= (x.au || x.du)).length;
 
+// Date de création (date d'entrée posée par la base) et dernière modification (updated_at, heure locale)
+const fCree = f => f.entree ? fr(String(f.entree).slice(0, 10)) : "";
+function fMaj(f, court) { if (!f.maj) return ""; const d = new Date(f.maj); if (isNaN(d)) return "";
+  const iso = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()), h = pad(d.getHours()) + ":" + pad(d.getMinutes());
+  return court ? fr(iso) : `${fr(iso)}<small>${h}${f.majPar ? " · " + esc(String(f.majPar).split("@")[0]) : ""}</small>`; }
 function filtered() {
   const q = S.flt.q.trim().toLowerCase();
   let L = S.fiches.filter(f =>
@@ -862,7 +868,8 @@ function filtered() {
   const [k, dir] = S.sort;
   const val = f => k === "flag" ? (f.flag === true ? 0 : 1) : k === "alerte" ? (alerte(f) ? ALERTS.findIndex(a => a[0] === alerte(f)) : 99)
     : k === "etape" ? etIdx(f.etape) : k === "prio" ? prioRank(f.prio)
-    : k === "rdv" ? (f.dateRDV || "9999") : k === "relance" ? (f.relance || "9999") : String(f[k] || "").toLowerCase();
+    : k === "rdv" ? (f.dateRDV || "9999") : k === "relance" ? (f.relance || "9999") : k === "cree" ? (String(f.entree || "").slice(0, 10) || "0000") : k === "maj" ? (f.maj || "0000")
+    : String(f[k] || "").toLowerCase();
   return L.sort((a,b) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : 0) * dir || prioRank(a.prio) - prioRank(b.prio); });
 }
 function opts(list, cur, all) { return `<option value="">${all}</option>` + list.map(v => `<option ${String(cur) === String(v) ? "selected" : ""} value="${esc(v)}">${esc(v)}</option>`).join(""); }
@@ -890,18 +897,19 @@ function viewFiches() {
         <span class="count num">${L.length} fiche(s)</span>
       </div>
       ${S.fmode === "carte" ? mapBlock(L) : `<div class="tablewrap"><table>
-        <thead><tr>${SupaStore.hasFlag ? th("flag","⚑") : ""}${th("alerte","Alerte")}${th("soc","Société")}${th("zone","Zone")}${th("prio","Prio")}${th("etape","Étape")}${th("relance","Relance")}${th("rdv","RDV")}${th("resp","Resp.")}</tr></thead>
+        <thead><tr>${SupaStore.hasFlag ? th("flag","⚑") : ""}${th("alerte","Alerte")}${th("soc","Société")}${th("zone","Zone")}${th("prio","Prio")}${th("etape","Étape")}${th("relance","Relance")}${th("rdv","RDV")}${th("resp","Resp.")}${th("cree","Créée le")}${th("maj","Modifiée le")}</tr></thead>
         <tbody>${L.map(f => `<tr data-open="${esc(f.id)}" class="${String(S.sel) === String(f.id) ? "sel" : ""} ${closed(f) ? "closed" : ""} ${f.flag === true ? "flag" : ""}">
           ${SupaStore.hasFlag ? `<td style="width:40px">${flagBtn(f)}</td>` : ""}<td>${alHtml(alerte(f))}</td>
           <td class="soc">${esc(f.soc)}<small>${esc([f.contact, f.objet].filter(Boolean).join(" · "))}</small></td>
           <td class="num">${esc(zoneTxt(f))}</td><td>${prioHtml(f.prio)}</td><td>${pill(f.etape)}</td>
           <td class="num" style="${f.relance && f.relance <= isoToday() && !closed(f) ? "color:var(--crit);font-weight:700" : ""}">${fr(f.relance)}</td>
-          <td class="num">${f.dateRDV ? fr(f.dateRDV) + (f.heure ? " " + esc(f.heure) : "") : ""}</td><td>${esc(f.resp)}</td></tr>`).join("")}</tbody>
+          <td class="num">${f.dateRDV ? fr(f.dateRDV) + (f.heure ? " " + esc(f.heure) : "") : ""}</td><td>${esc(f.resp)}</td>
+          <td class="num">${fCree(f)}</td><td class="num dmaj">${fMaj(f)}</td></tr>`).join("")}</tbody>
       </table></div>
       <div class="cards">${L.slice(0, 150).map(f => `<button class="card ${f.flag === true ? "flag" : ""}" data-open="${esc(f.id)}">
           <span class="top-l"><span class="soc">${f.flag === true ? "⚑ " : ""}${esc(f.soc)}</span>${prioHtml(f.prio)}</span>
           <span>${pill(f.etape)} ${alHtml(alerte(f))}</span>
-          <span class="meta"><span>${esc(zoneTxt(f))}</span>${f.relance ? `<span>Relance ${fr(f.relance)}</span>` : ""}${f.dateRDV ? `<span>RDV ${fr(f.dateRDV)} ${esc(f.heure)}</span>` : ""}</span>
+          <span class="meta"><span>${esc(zoneTxt(f))}</span>${f.relance ? `<span>Relance ${fr(f.relance)}</span>` : ""}${f.dateRDV ? `<span>RDV ${fr(f.dateRDV)} ${esc(f.heure)}</span>` : ""}${f.entree ? `<span>Créée ${fCree(f)}</span>` : ""}${f.maj ? `<span>Modifiée ${fMaj(f, true)}</span>` : ""}</span>
         </button>`).join("")}${L.length > 150 ? `<p class="empty">150 premières fiches affichées : affinez la recherche.</p>` : ""}</div>`}
     </div>
     ${S.sel ? sheet() : ""}

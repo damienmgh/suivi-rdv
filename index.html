@@ -254,7 +254,8 @@ td .act-tag{display:block;width:max-content}
 .act-fields{display:grid;grid-template-columns:minmax(0,1fr) 160px auto;gap:8px;align-items:end}
 @media (max-width:700px){.act-fields{grid-template-columns:1fr}}
 .act-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.act-col h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:12px}.act-col h3 .btn{margin-left:auto}
+.act-col h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:12px}.act-go{margin-left:auto;display:flex;gap:4px}
+.act-kind{font-family:var(--f-cond);font-weight:600;font-size:12px;color:var(--muted);white-space:nowrap}.act-kind.o{color:var(--accent)}
 @media (max-width:800px){.act-cols{grid-template-columns:1fr}}
 .cpt{display:inline-block;font-family:var(--f-cond);font-weight:600;font-size:12px;padding:1px 7px;border-radius:2px;white-space:nowrap;border:1px solid currentColor}
 .cpt.cl{color:var(--accent);background:var(--accent-soft,transparent)}.cpt.pr{color:var(--muted)}.cpt.an{color:var(--muted);border-style:dashed}
@@ -429,7 +430,7 @@ const CONFIG = {
   supabaseUrl: "https://qexfitgmhzpgengmbxqk.supabase.co",
   supabaseKey: "sb_publishable_h-VgO27UVILom4l6YFsSdA_wd46MdJf"   // clé publique, protégée par les règles d'accès de la base
 };
-const APP_VERSION = "2026.12.21-1245";
+const APP_VERSION = "2026.12.21-1315";
 const ETAPES = ["1-À contacter","2-Tentative en cours","3-RDV proposé","4-RDV fixé","5-RDV réalisé","6-Recontacter plus tard","7-Refus / hors cible"];
 const ET_COLORS = ["#8F9298","#5468A8","#C77700","#24346C","#2E7D32","#6B6E74","#B71C1C"];
 const LIEUX = ["Sur site client","Atelier Machelen","Atelier Anvers","Teams / visio","Téléphone","Salon / événement"];
@@ -556,7 +557,7 @@ const OCOLS = { num:"num", dateOffre:"date_offre", clientNum:"client_num", proje
   adr:"adr", pays:"pays", zone:"zone", tva:"tva", nature:"nature", objet:"objet", lignes:"lignes", montantHT:"montant_ht", montantTTC:"montant_ttc",
   validite:"validite", paiement:"paiement", livraison:"livraison", delai:"delai", contactMgh:"contact_mgh", statut:"statut", resp:"resp",
   target:"date_target", appel:"dernier_appel", relance:"relance", proba:"proba", motif:"motif", ficheId:"fiche_id", hist:"hist",
-  pdfPath:"pdf_path", pdfNom:"pdf_nom", entree:"entree" };
+  pdfPath:"pdf_path", pdfNom:"pdf_nom", entree:"entree", actionQui:"action_qui", actionTxt:"action_txt", actionEch:"action_ech" };
 const NUMS = ["prio","nb","duree","montantHT","montantTTC","proba","ficheId","lat","lng"], DATES = ["actionEch","last","relance","dateRDV","entree","du","au","dateOffre","validite","target","appel"];
 let sb = null;
 const SupaStore = {
@@ -571,7 +572,7 @@ const SupaStore = {
   toDb(o, map) {
     const r = {};
     for (const [k, c] of Object.entries(map)) {
-      if (k === "agenda" || !(k in o) || (map === COLS && !SupaStore.hasCol(c))) continue;
+      if (k === "agenda" || !(k in o) || (map === COLS && !SupaStore.hasCol(c)) || (map === OCOLS && c.startsWith("action_") && !SupaStore.offreAct)) continue;
       let v = o[k];
       if (JSONS.includes(k)) v = Array.isArray(v) ? v.filter(x => x && Object.values(x).some(y => String(y || "").trim())) : [];
       else if (BOOLS.includes(k)) v = v === true || v === "true";
@@ -599,7 +600,7 @@ const SupaStore = {
     this.client().rpc("log_connexion").then(() => {}, () => {});
     const [a, b] = await Promise.all([this.all("fiches"), this.all("tournees")]);
     let offres = [], offresKo = "";
-    try { offres = (await this.all("offres")).map(r => this.fromDb(r, OCOLS)); } catch (e) { offresKo = e.message; }
+    try { const ro = await this.all("offres"); this.offreAct = !ro.length || "action_qui" in ro[0]; offres = ro.map(r => this.fromDb(r, OCOLS)); } catch (e) { offresKo = e.message; }
     let contacts = [], pieces = [], contactsKo = "", piecesKo = "";
     this.ficheCols = a.length ? new Set(Object.keys(a[0])) : null; this.hasFlag = this.hasCol("flag");
     try { contacts = (await this.all("contacts")).map(r => this.fromDb(r, CCOLS)); } catch (e) { contactsKo = e.message; }
@@ -775,7 +776,7 @@ const Store = CONFIG.mode === "supabase" ? SupaStore : DemoStore;
 
 /* ===================== État de l'interface ===================== */
 const S = { jf: { type: "", email: "", days: "30", rec: null }, fiches: [], tournees: [], offres: [], contacts: [], pieces: [], recurrents: [], rsel: null, rdraft: null, rflt: { q: "", etat: "", hide: true, flag: false, dbl: false }, indispos: [], indForm: null, csel: null, cdraft: null, cq: "", pick: false, pickQ: "", osel: null, odraft: null, opendingFile: null,
-  oflt: { q: "", statut: "", alerte: "", resp: "", open: "1" }, osort: ["relance", 1], view: "dash", role: "DM", sel: null, draft: null,
+  oflt: { q: "", statut: "", alerte: "", resp: "", open: "1", action: "" }, osort: ["relance", 1], view: "dash", role: "DM", sel: null, draft: null,
   flt: { q: "", etape: "", pays: "", prio: "", resp: "", alerte: "", open: "1", flag: "", zones: [], compte: "", action: "" }, sort: ["relance", 1] };
 try { const p = JSON.parse(localStorage.getItem("mgh-suivi-rdv-ui") || "{}"); if (p.role) S.role = p.role; if (p.flt) Object.assign(S.flt, p.flt); } catch (e) {}
 if (!Array.isArray(S.flt.zones)) S.flt.zones = [];
@@ -870,20 +871,33 @@ const rdvIn = x => S.fiches.filter(f => f.etape === ETAPES[3] && f.dateRDV && f.
 // Action à prendre par Damien ou l'assistante (colonnes action_qui, action_txt, action_ech)
 const ACT_QUI = ["Damien", "Assistante"];
 const hasAct = () => SupaStore.hasCol("action_qui");
-const actOn = f => hasAct() && !!f.actionQui && ACT_QUI.includes(f.actionQui);
+const isOff = x => S.offres.includes(x) || (S.odraft && x === S.odraft);
+const actOn = f => (isOff(f) ? (CONFIG.mode !== "supabase" || SupaStore.offreAct) : hasAct()) && !!f.actionQui && ACT_QUI.includes(f.actionQui);
 const actLate = f => actOn(f) && f.actionEch && String(f.actionEch).slice(0, 10) < isoToday();
 const actTag = (f, long) => actOn(f) ? `<span class="act-tag ${actLate(f) ? "late" : ""}" title="${esc((f.actionTxt || "Action à prendre") + (f.actionEch ? " · échéance " + fr(String(f.actionEch).slice(0, 10)) : ""))}">Action ${esc(f.actionQui)}${long && f.actionTxt ? " : " + esc(f.actionTxt) : ""}</span>` : "";
 function actPanel() {
-  if (!hasAct()) return "";
-  const L = S.fiches.filter(actOn).sort((a, b) => (String(a.actionEch || "9999")).localeCompare(String(b.actionEch || "9999")) || String(a.soc).localeCompare(String(b.soc)));
-  const who = S.role === "DM" ? ["Damien", "Assistante"] : ["Assistante", "Damien"], t = isoToday();
-  const col = q => { const M = L.filter(f => f.actionQui === q);
-    return `<div class="act-col"><h3 class="lbl">${q === "Damien" ? "Damien" : "Assistante"} <b class="num">${M.length}</b>${M.length ? `<button class="btn ghost small" data-act-go="${q}">Voir les fiches</button>` : ""}</h3><div class="rows">${M.length ? M.slice(0, 8).map(f => { const e = f.actionEch ? String(f.actionEch).slice(0, 10) : "";
-      return `<button class="row" data-open="${esc(f.id)}"><span class="r-date num" style="${e && e < t ? "color:var(--crit)" : ""}">${e ? fr(e).slice(0, 5) : "–"}<small>${e ? (e < t ? "en retard" : e === t ? "aujourd'hui" : dow(e)) : "sans échéance"}</small></span>
-        <span style="min-width:0"><span class="r-soc">${esc(f.soc)}</span><span class="r-sub">${esc(f.actionTxt || "Action à préciser")}</span></span><span>${prioHtml(f.prio)}</span></button>`; }).join("") + (M.length > 8 ? `<p class="empty">${M.length - 8} autre(s) : voir les fiches.</p>` : "") : `<p class="empty">Aucune action en attente.</p>`}</div></div>`; };
+  if (!hasAct() && !(CONFIG.mode !== "supabase" || SupaStore.offreAct)) return "";
+  const key = x => String(x.actionEch || "9999");
+  const L = S.fiches.filter(actOn).map(x => ({ x, o: false })).concat(S.offres.filter(actOn).map(x => ({ x, o: true })))
+    .sort((a, b) => key(a.x).localeCompare(key(b.x)) || String(a.x.soc).localeCompare(String(b.x.soc)));
+  const who = S.role === "DM" ? ["Damien", "Assistante"] : ["Assistante", "Damien"], t = isoToday(), late = L.filter(e => actLate(e.x)).length;
+  const col = q => { const M = L.filter(e => e.x.actionQui === q), nf = M.filter(e => !e.o).length, no = M.length - nf;
+    return `<div class="act-col"><h3 class="lbl">${q} <b class="num">${M.length}</b><span class="act-go">${nf ? `<button class="btn ghost small" data-act-go="${q}">${nf} fiche(s)</button>` : ""}${no ? `<button class="btn ghost small" data-act-go-o="${q}">${no} offre(s)</button>` : ""}</span></h3><div class="rows">${M.length ? M.slice(0, 8).map(({ x: f, o }) => { const e = f.actionEch ? String(f.actionEch).slice(0, 10) : "";
+      return `<button class="row" ${o ? `data-open-o="${esc(f.id)}"` : `data-open="${esc(f.id)}"`}><span class="r-date num" style="${e && e < t ? "color:var(--crit)" : ""}">${e ? fr(e).slice(0, 5) : "–"}<small>${e ? (e < t ? "en retard" : e === t ? "aujourd'hui" : dow(e)) : "sans échéance"}</small></span>
+        <span style="min-width:0"><span class="r-soc">${esc(f.soc)}</span><span class="r-sub">${esc(f.actionTxt || "Action à préciser")}</span></span><span class="act-kind ${o ? "o" : ""}">${o ? "Offre" + (f.num ? " " + esc(f.num) : "") : "RDV spot"}</span></button>`; }).join("") + (M.length > 8 ? `<p class="empty">${M.length - 8} autre(s) : voir les listes.</p>` : "") : `<p class="empty">Aucune action en attente.</p>`}</div></div>`; };
   return `<section class="panel span-12 act-panel" aria-labelledby="h-act">
-    <h2><span class="lbl" id="h-act">Actions à prendre</span><span class="num" style="font-size:13px;color:var(--muted)">${L.length} action(s)${L.filter(actLate).length ? ` · <b style="color:var(--crit)">${L.filter(actLate).length} en retard</b>` : ""}</span></h2>
+    <h2><span class="lbl" id="h-act">Actions à prendre</span><span class="num" style="font-size:13px;color:var(--muted)">${L.length} action(s) · ${L.filter(e => !e.o).length} RDV spot · ${L.filter(e => e.o).length} offre(s)${late ? ` · <b style="color:var(--crit)">${late} en retard</b>` : ""}</span></h2>
     <div class="act-cols">${who.map(col).join("")}</div></section>`;
+}
+// Encadré « Action à prendre » commun aux fiches (data-k) et aux offres (data-ok)
+function actBox(f, o) {
+  const dk = o ? "data-ok" : "data-k", id = o ? "o-" : "d-";
+  return `<div class="f full act-box ${actOn(f) ? "on" : ""} ${actLate(f) ? "late" : ""}"><label>Action à prendre</label>
+    <input type="hidden" ${dk}="actionQui" value="${esc(f.actionQui)}">
+    <span class="seg" role="group" aria-label="Action à prendre par">${[["", "Aucune"], ["Damien", "Damien"], ["Assistante", "Assistante"]].map(([v, l]) => `<button type="button" data-act-qui="${v}" ${o ? "data-act-o" : ""} aria-pressed="${(f.actionQui || "") === v}">${l}</button>`).join("")}</span>
+    ${actOn(f) ? `<div class="act-fields"><div class="f"><label for="${id}actionTxt">Action demandée</label><input id="${id}actionTxt" ${dk}="actionTxt" type="text" maxlength="200" placeholder="${o ? "Ex. relancer l'acheteur sur le délai" : "Ex. rappeler le contact pour confirmer la date"}" value="${esc(f.actionTxt)}"></div>
+    <div class="f"><label for="${id}actionEch">Échéance</label><input id="${id}actionEch" ${dk}="actionEch" type="date" value="${esc(String(f.actionEch || "").slice(0, 10))}"></div>
+    <button class="btn small" ${o ? 'data-oq="actdone"' : 'data-q="actdone"'} type="button">Action faite</button></div>` : `<input type="hidden" ${dk}="actionTxt" value=""><input type="hidden" ${dk}="actionEch" value="">`}</div>`;
 }
 // Statut du compte (champ « Statut compte » de la fiche) : Client, Prospect, Ancien client
 const COMPTES = ["Client", "Prospect", "Ancien client"];
@@ -988,12 +1002,7 @@ function sheet() {
         <div class="f"><label for="d-prio">Priorité</label><select id="d-prio" data-k="prio">${prioOpts(f.prio, "…")}</select></div>${inp("nb","Nb tentatives","number")}
         ${inp("last","Dernier contact","date")}${inp("relance","Prochaine relance","date")}
         ${ta("objet","Objet du RDV")}${ta("consigne","Consigne Damien")}
-        ${hasAct() ? `<div class="f full act-box ${actOn(f) ? "on" : ""} ${actLate(f) ? "late" : ""}"><label>Action à prendre</label>
-          <input type="hidden" data-k="actionQui" value="${esc(f.actionQui)}">
-          <span class="seg" role="group" aria-label="Action à prendre par">${[["", "Aucune"], ["Damien", "Damien"], ["Assistante", "Assistante"]].map(([v, l]) => `<button type="button" data-act-qui="${v}" aria-pressed="${(f.actionQui || "") === v}">${l}</button>`).join("")}</span>
-          ${actOn(f) ? `<div class="act-fields"><div class="f"><label for="d-actionTxt">Action demandée</label><input id="d-actionTxt" data-k="actionTxt" type="text" maxlength="200" placeholder="Ex. rappeler le contact pour confirmer la date" value="${esc(f.actionTxt)}"></div>
-          <div class="f"><label for="d-actionEch">Échéance</label><input id="d-actionEch" data-k="actionEch" type="date" value="${esc(String(f.actionEch || "").slice(0, 10))}"></div>
-          <button class="btn small" data-q="actdone" type="button">Action faite</button></div>` : `<input type="hidden" data-k="actionTxt" value=""><input type="hidden" data-k="actionEch" value="">`}</div>` : ""}
+        ${hasAct() ? actBox(f, false) : ""}
       </fieldset>
       <fieldset><legend class="lbl">Rendez-vous</legend>
         ${inp("dateRDV","Date","date")}${inp("heure","Heure","time")}
@@ -1252,7 +1261,7 @@ const oalHtml = a => a ? `<span class="al ${OALERT_CLASS[a]}">${esc(a)}</span>` 
 function oFiltered() {
   const F = S.oflt, q = F.q.trim().toLowerCase();
   const L = S.offres.filter(o => (!q || [o.soc, o.num, o.contact, o.objet, o.hist, o.projet, o.clientNum, o.nature, o.motif].join(" ").toLowerCase().includes(q)) &&
-    (!F.statut || o.statut === F.statut) && (!F.resp || o.resp === F.resp) &&
+    (!F.statut || o.statut === F.statut) && (!F.resp || o.resp === F.resp) && (!F.action || (F.action === "*" ? actOn(o) : actOn(o) && o.actionQui === F.action)) &&
     (!F.alerte || (F.alerte === "*" ? oAlerte(o) : oAlerte(o) === F.alerte)) && (F.open !== "1" || F.statut || !oClosed(o)));
   const [k, dir] = S.osort;
   const val = o => k === "alerte" ? (oAlerte(o) ? OALERTS.findIndex(a => a[0] === oAlerte(o)) : 99) : k === "montant" ? (+o.montantHT || 0)
@@ -1272,6 +1281,7 @@ function viewOffres() {
       <select id="of-statut" aria-label="Statut">${opts(OSTATUTS, F.statut, "Tous statuts")}</select>
       <select id="of-alerte" aria-label="Alerte"><option value="">Toutes alertes</option><option value="*" ${F.alerte === "*" ? "selected" : ""}>Avec alerte</option>${OALERTS.map(([a]) => `<option ${F.alerte === a ? "selected" : ""}>${esc(a)}</option>`).join("")}</select>
       <select id="of-resp" aria-label="Responsable">${opts(RESP, F.resp, "Tous responsables")}</select>
+      ${CONFIG.mode !== "supabase" || SupaStore.offreAct ? `<select id="of-action" aria-label="Action à prendre"><option value="">Toutes offres</option><option value="*" ${F.action === "*" ? "selected" : ""}>Avec action à prendre</option>${ACT_QUI.map(q => `<option value="${q}" ${F.action === q ? "selected" : ""}>Action : ${q}</option>`).join("")}</select>` : ""}
       <label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="of-open" ${F.open === "1" ? "checked" : ""}> Masquer commandes, perdues, sans suite</label>
       <button class="btn small" id="of-reset">Effacer</button>
       <button class="btn small" id="oprint-list">Imprimer la liste</button>
@@ -1281,7 +1291,7 @@ function viewOffres() {
       <thead><tr>${th("alerte","Alerte")}${th("soc","Société")}${th("montant","Montant HT")}${th("statut","Statut")}${th("dateOffre","Offre du")}${th("target","Target")}${th("relance","Relance")}${th("resp","Resp.")}</tr></thead>
       <tbody>${L.map(o => `<tr data-open-o="${esc(o.id)}" class="${String(S.osel) === String(o.id) ? "sel" : ""} ${oClosed(o) ? "closed" : ""}">
         <td>${oalHtml(oAlerte(o))}</td>
-        <td class="soc">${esc(o.soc)}${o.pdfPath ? ` <span title="PDF joint" aria-label="PDF joint">📎</span>` : ""}<small>${esc([o.num && "n° " + o.num, o.objet].filter(Boolean).join(" · "))}</small></td>
+        <td class="soc">${esc(o.soc)}${o.pdfPath ? ` <span title="PDF joint" aria-label="PDF joint">📎</span>` : ""}<small>${esc([o.num && "n° " + o.num, o.objet].filter(Boolean).join(" · "))}</small>${actTag(o, true)}</td>
         <td class="num" style="white-space:nowrap">${eur(o.montantHT)}</td><td>${opill(o.statut)}</td><td class="num">${fr(o.dateOffre)}</td>
         <td class="num" style="${o.target && o.target < isoToday() && !oClosed(o) ? "color:var(--crit);font-weight:700" : ""}">${fr(o.target)}</td>
         <td class="num" style="${o.relance && o.relance <= isoToday() && !oClosed(o) ? "color:var(--crit);font-weight:700" : ""}">${fr(o.relance)}</td><td>${esc(o.resp)}</td></tr>`).join("")
@@ -1289,7 +1299,7 @@ function viewOffres() {
     </table></div>
     <div class="cards">${L.slice(0, 150).map(o => `<button class="card" data-open-o="${esc(o.id)}">
         <span class="top-l"><span class="soc">${esc(o.soc)}</span><b class="num">${eur(o.montantHT)}</b></span>
-        <span>${opill(o.statut)} ${oalHtml(oAlerte(o))}</span>
+        <span>${opill(o.statut)} ${oalHtml(oAlerte(o))}</span>${actTag(o, true)}
         <span class="meta">${o.num ? `<span>n° ${esc(o.num)}</span>` : ""}${o.relance ? `<span>Relance ${fr(o.relance)}</span>` : ""}${o.target ? `<span>Target ${fr(o.target)}</span>` : ""}</span>
       </button>`).join("")}</div>
   </div>${S.osel ? oSheet() : ""}</div>`;
@@ -1307,7 +1317,7 @@ function oSheet() {
   return `<aside class="sheet" aria-label="Offre">
     <div class="sheet-h"><div><h3>${esc(o.soc || "Nouvelle offre")}</h3>
       <small class="num">${o.num ? "Offre n° " + esc(o.num) : "Offre sans numéro"}${o.dateOffre ? " du " + fr(o.dateOffre) : ""}${o.entree ? " · suivi créé le " + fr(o.entree) : ""}</small>
-      <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">${opill(o.statut)} ${oalHtml(a)} ${eur(o.montantHT) ? `<b class="num" style="color:var(--ink)">${eur(o.montantHT)} HT</b>` : ""}</div></div>
+      <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">${opill(o.statut)} ${oalHtml(a)} ${actTag(o)} ${eur(o.montantHT) ? `<b class="num" style="color:var(--ink)">${eur(o.montantHT)} HT</b>` : ""}</div></div>
       <button class="btn small" id="oclose" aria-label="Fermer l'offre">Fermer</button></div>
     <div class="sheet-b">
       <div><div class="lbl" style="margin-bottom:6px">Actions rapides</div><div class="quick oquick">
@@ -1334,7 +1344,8 @@ function oSheet() {
       </div></div>
       <div><div class="lbl" style="margin-bottom:6px">Historique</div>
         <div class="note-row onote-row"><select id="onote-type" aria-label="Type de note" style="max-width:150px">${HTYPES.map(x => `<option ${x === (S.ontype || "Note") ? "selected" : ""}>${x}</option>`).join("")}</select><input id="onote" placeholder="Ajouter une note datée (ex. client attend accord budget)" aria-label="Nouvelle note"><button class="btn small" id="oaddnote">Ajouter</button></div>
-        <div class="hist" style="margin-top:6px">${histHtml(o.hist)}</div></div>
+        <div class="hist" style="margin-top:6px">${histHtml(o.hist)}</div>
+        ${CONFIG.mode !== "supabase" || SupaStore.offreAct ? `<div style="margin-top:10px">${actBox(o, true)}</div>` : ""}</div>
       <fieldset><legend class="lbl">Offre</legend>
         ${inp("num","N° d'offre")}${inp("dateOffre","Date de l'offre","date")}
         ${sel("nature","Nature",NATURES)}${inp("validite","Validité","date")}
@@ -2170,9 +2181,9 @@ function printTour(x) {
 function printOffresList() {
   const L = oFiltered(), F = S.oflt;
   const ouv = L.filter(o => !oClosed(o)), sum = X => X.reduce((a, o) => a + (+o.montantHT || 0), 0);
-  const crit = [F.q && "recherche « " + F.q + " »", F.statut, F.alerte && (F.alerte === "*" ? "avec alerte" : F.alerte), F.resp, F.open === "1" && !F.statut && "commandes, perdues et sans suite masquées"].filter(Boolean);
+  const crit = [F.q && "recherche « " + F.q + " »", F.statut, F.alerte && (F.alerte === "*" ? "avec alerte" : F.alerte), F.resp, F.action && (F.action === "*" ? "avec action à prendre" : "action " + F.action), F.open === "1" && !F.statut && "commandes, perdues et sans suite masquées"].filter(Boolean);
   const nAl = L.filter(o => oAlerte(o)).length;
-  const rows = L.map(o => `<tr><td><b>${esc(o.soc)}</b>${o.contact ? `<br><span class="p-mut">${esc(o.contact)}</span>` : ""}</td><td class="p-nw">${esc(o.num)}<br><span class="p-mut">${fr(o.dateOffre)}</span></td>
+  const rows = L.map(o => `<tr><td><b>${esc(o.soc)}</b>${o.contact ? `<br><span class="p-mut">${esc(o.contact)}</span>` : ""}${actOn(o) ? `<br><span class="p-act">Action ${esc(o.actionQui)} : ${esc(o.actionTxt)}${o.actionEch ? " (" + fr(String(o.actionEch).slice(0, 10)) + ")" : ""}</span>` : ""}</td><td class="p-nw">${esc(o.num)}<br><span class="p-mut">${fr(o.dateOffre)}</span></td>
     <td>${esc(o.objet)}</td><td class="p-num">${eur(o.montantHT)}</td><td>${esc(o.statut)}</td><td>${pAl(oAlerte(o))}</td>
     <td class="p-nw">${fr(o.appel)}</td><td class="p-nw">${fr(o.relance)}</td><td class="p-nw">${fr(o.target)}</td><td>${esc(o.resp)}</td></tr>`).join("");
   doPrint(printHead("Liste des offres", crit.length ? "Filtres : " + crit.join(", ") : "Toutes les offres", "Suivi des offres") +
@@ -2187,6 +2198,7 @@ function printOffre(o) {
   doPrint(printHead(o.soc || "Offre", [o.num && "Offre n° " + o.num, o.dateOffre && "du " + fr(o.dateOffre), o.modif && "modifiée le " + o.modif].filter(Boolean).join(" · "), "Suivi d'offre") +
     `<div class="p-kpis">${pKpi("Statut", o.statut, o.statut === OSTATUTS[3] ? "ok" : o.statut === OSTATUTS[4] ? "crit" : "")}${pKpi("Montant HT", eur(o.montantHT))}${pKpi("Date target", fr(o.target), a === "Target dépassée" ? "crit" : "")}${pKpi("Prochaine relance", fr(o.relance), a === "Relance due" ? "crit" : "")}</div>
     ${a ? `<div class="p-alert">Alerte : ${esc(a)}</div>` : ""}
+    ${actOn(o) ? `<div class="p-alert" style="border-color:#C77700;color:#C77700">Action à prendre par ${esc(o.actionQui)} : ${esc(o.actionTxt)}${o.actionEch ? " · échéance " + fr(String(o.actionEch).slice(0, 10)) : ""}</div>` : ""}
     ${pSec("Suivi")}<div class="p-grid">${kv("Responsable", o.resp)}${kv("Probabilité", o.proba !== "" && o.proba != null ? o.proba + " %" : "")}${kv("Suivi créé le", fr(o.entree))}${kv("Dernier appel", fr(o.appel))}${kv("Commentaire / motif", o.motif, true)}</div>
     ${pSec("Offre")}<div class="p-grid">${kv("N° d'offre", o.num)}${kv("Date de l'offre", fr(o.dateOffre))}${kv("Nature", o.nature)}${kv("Validité", fr(o.validite))}${kv("Montant TTC", eur(o.montantTTC))}${kv("Délai", o.delai)}${kv("Livraison", o.livraison)}${kv("Paiement", o.paiement)}${kv("Contact interne MGH", o.contactMgh)}${kv("N° projet", o.projet)}${kv("N° client", o.clientNum)}${kv("PDF joint", o.pdfNom)}${kv("Objet", o.objet, true)}</div>
     ${lignes.length ? `<table class="p-table p-lines"><colgroup><col style="width:14%"><col style="width:56%"><col style="width:10%"><col style="width:20%"></colgroup><thead><tr><th>Article</th><th>Désignation</th><th class="p-num">Qté</th><th class="p-num">Total HT</th></tr></thead><tbody>${lignes.map(l => `<tr><td>${esc(l.code)}</td><td>${esc(l.desc)}</td><td class="p-num">${esc(l.qte)}</td><td class="p-num">${eur(l.total)}</td></tr>`).join("")}</tbody><tfoot><tr><td colspan="3">Total HT</td><td class="p-num">${eur(o.montantHT)}</td></tr></tfoot></table>` : ""}
@@ -2488,7 +2500,7 @@ $app.addEventListener("click", async e => {
   const os = t.closest("[data-osort]"); if (os) { const k = os.dataset.osort; S.osort = [k, S.osort[0] === k ? -S.osort[1] : 1]; render(); return; }
   if (t.id === "oprint-list") { printOffresList(); return; }
   if (t.id === "oprint") { readODraft(); printOffre(S.odraft); return; }
-  if (t.id === "of-reset") { S.oflt = { q: "", statut: "", alerte: "", resp: "", open: "1" }; render(); return; }
+  if (t.id === "of-reset") { S.oflt = { q: "", statut: "", alerte: "", resp: "", open: "1", action: "" }; render(); return; }
   if (t.id === "onew") { newOffre(); render(); setTimeout(() => document.getElementById("o-soc")?.focus(), 0); return; }
   if (t.id === "f-newoffre") { readDraft(); const f = S.draft;
     newOffre({ soc: f.soc, contact: f.contact, tel: f.tel, mail: f.mail, adr: f.adr, pays: f.pays, zone: f.zone, ficheId: f.id }); render(); return; }
@@ -2514,9 +2526,11 @@ $app.addEventListener("click", async e => {
     if (k === "r30") d.relance = addDays(today, 30);
     if (k === "nego") { d.statut = OSTATUTS[2]; if (!d.relance || d.relance <= today) d.relance = addDays(today, 7); onote("négociation en cours", "Offre"); }
     if (k === "won") { d.statut = OSTATUTS[3]; d.relance = ""; d.proba = ""; onote("commande reçue", "Offre"); }
+    if (k === "actdone") { onote("Action faite (" + d.actionQui + ")" + (d.actionTxt ? " : " + d.actionTxt : ""), ""); d.actionQui = ""; d.actionTxt = ""; d.actionEch = ""; toast("Action marquée comme faite : enregistrez l'offre", 4000); }
     if (k === "lost") { d.statut = OSTATUTS[4]; d.relance = ""; d.proba = ""; onote("offre perdue", "Offre"); }
     render(); if (k === "lost") setTimeout(() => document.getElementById("o-motif")?.focus(), 0); return; }
   if (t.id === "osave") { readODraft(); const d = S.odraft;
+    if (d.actionQui && !String(d.actionTxt || "").trim()) { toast("Décrivez l'action à prendre, ou choisissez Aucune"); document.getElementById("o-actionTxt")?.focus(); return; }
     if (!String(d.soc).trim()) { toast("Indiquez le nom de la société"); document.getElementById("o-soc").focus(); return; }
     if (d.statut === OSTATUTS[4] && !String(d.motif).trim()) { toast("Offre perdue : indiquez le motif"); document.getElementById("o-motif").focus(); return; }
     const isNew = !d.id; if (isNew) onote("suivi créé" + (d.num ? " · offre n° " + d.num : ""), "Offre");
@@ -2596,9 +2610,10 @@ $app.addEventListener("click", async e => {
   if (t.id === "ics") { readDraft(); if (!S.draft.dateRDV) { toast("Indiquez d'abord la date du RDV"); return; }
     { const x = indConflit(S.draft.dateRDV, S.draft.heure, S.draft.duree); if (x) { toast(indMsg(x, S.draft.heure), 6000); return; } } icsFor(S.draft); toast("Fichier .ics téléchargé : ouvrez-le pour l'ajouter à Outlook"); return; }
   if (t.id === "reset-demo") { DemoStore.reset(); Object.assign(S, await DemoStore.load()); toast("Données de démonstration réinitialisées"); render(); return; }
-  const aq = t.closest("[data-act-qui]"); if (aq) { readDraft(); const d = S.draft, v = aq.dataset.actQui;
+  const aq = t.closest("[data-act-qui]"); if (aq) { const isO = aq.hasAttribute("data-act-o"); if (isO) readODraft(); else readDraft(); const d = isO ? S.odraft : S.draft, v = aq.dataset.actQui;
     if (!v) { d.actionQui = ""; d.actionTxt = ""; d.actionEch = ""; } else { d.actionQui = v; if (!d.actionEch) d.actionEch = addDays(isoToday(), 2); }
-    render(); if (v) setTimeout(() => document.getElementById("d-actionTxt")?.focus(), 0); return; }
+    render(); if (v) setTimeout(() => document.getElementById((isO ? "o-" : "d-") + "actionTxt")?.focus(), 0); return; }
+  const ago = t.closest("[data-act-go-o]"); if (ago) { S.oflt = { q: "", statut: "", alerte: "", resp: "", open: "", action: ago.dataset.actGoO }; go("offres"); return; }
   const ag = t.closest("[data-act-go]"); if (ag) { S.flt = { q: "", etape: "", pays: "", prio: "", resp: "", alerte: "", open: "", flag: "", zones: [], compte: "", action: ag.dataset.actGo }; go("fiches"); return; }
   const q = t.closest("[data-q]");
   if (q) { readDraft(); const d = S.draft, today = isoToday();
@@ -2686,7 +2701,7 @@ $app.addEventListener("change", async e => {
     try { const list = googleContacts(await file.text()); S.cimport = { file: file.name, ...prepareImport(list) }; render(); }
     catch (err) { toast("Import impossible : " + err.message); } e.target.value = ""; return; }
   if ((e.target.id === "o-import" || e.target.id === "o-file") && e.target.files[0]) { const attach = e.target.id === "o-file"; if (attach) readODraft(); await importOffrePdf(e.target.files[0], attach); return; }
-  const omap = { "of-statut":"statut", "of-alerte":"alerte", "of-resp":"resp" };
+  const omap = { "of-statut":"statut", "of-alerte":"alerte", "of-resp":"resp", "of-action":"action" };
   if (omap[e.target.id]) { S.oflt[omap[e.target.id]] = e.target.value; render(); return; }
   if (e.target.id === "s-freq") { const j = document.getElementById("s-jour"); if (j) j.disabled = e.target.value !== "hebdomadaire"; return; }
   if (e.target.id === "of-open") { S.oflt.open = e.target.checked ? "1" : ""; render(); return; }

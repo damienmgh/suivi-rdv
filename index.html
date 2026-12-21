@@ -244,6 +244,18 @@ tr.tot td{font-weight:700;background:var(--surface-2);border-top:2px solid var(-
 .ag-chip.done{border-left-color:var(--ok);background:var(--surface-2);color:var(--muted)}
 .ag-chip b{font-variant-numeric:tabular-nums}
 td.dmaj small{display:block;color:var(--muted);font-size:11px}
+.act-tag{display:inline-block;max-width:100%;margin-top:4px;font-family:var(--f-cond);font-weight:600;font-size:12px;letter-spacing:.02em;padding:2px 8px;border-radius:2px;background:var(--warn-soft);color:var(--warn);border-left:3px solid var(--warn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+td .act-tag{display:block;width:max-content}
+.act-tag.late{background:var(--crit-soft,var(--warn-soft));color:var(--crit);border-left-color:var(--crit)}
+.act-box{border:1px solid var(--line);border-radius:3px;padding:10px 12px;display:grid;gap:8px}
+.act-box.on{border-color:var(--warn);border-left:4px solid var(--warn);background:var(--warn-soft)}
+.act-box.late{border-color:var(--crit);border-left-color:var(--crit)}
+.act-box .seg{justify-self:start}
+.act-fields{display:grid;grid-template-columns:minmax(0,1fr) 160px auto;gap:8px;align-items:end}
+@media (max-width:700px){.act-fields{grid-template-columns:1fr}}
+.act-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.act-col h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:12px}.act-col h3 .btn{margin-left:auto}
+@media (max-width:800px){.act-cols{grid-template-columns:1fr}}
 .cpt{display:inline-block;font-family:var(--f-cond);font-weight:600;font-size:12px;padding:1px 7px;border-radius:2px;white-space:nowrap;border:1px solid currentColor}
 .cpt.cl{color:var(--accent);background:var(--accent-soft,transparent)}.cpt.pr{color:var(--muted)}.cpt.an{color:var(--muted);border-style:dashed}
 .ag-cell.indispo{background:repeating-linear-gradient(135deg,var(--surface-2) 0 6px,transparent 6px 12px)}
@@ -360,7 +372,7 @@ tr.flag>td{background:var(--warn-soft)}tr.flag>td:first-child{box-shadow:inset 4
   .p-table tfoot td{border-top:2px solid #24346C;border-bottom:0;font-weight:700;background:#E6E9F3;padding:5px 6px}
   .p-lines{margin:8px 0 2px}
   .p-num{text-align:right!important;white-space:nowrap;font-variant-numeric:tabular-nums}
-  .p-nw{white-space:nowrap}.p-mut{color:#6B6E74}
+  .p-nw{white-space:nowrap}.p-mut{color:#6B6E74}.p-act{display:inline-block;margin-top:2px;font-weight:700;color:#C77700;border-left:2px solid #C77700;padding-left:4px}
   .p-al{color:#B71C1C;font-weight:700}
   .p-prio{display:inline-block;font-weight:700;padding:0 5px;border-radius:2px;border:1px solid #C5C9D2;white-space:nowrap}
   .p-prio.p0{background:#B71C1C;border-color:#B71C1C;color:#fff}.p-prio.p1{color:#B71C1C;border-color:#B71C1C}.p-prio.p2{color:#9A5B00;border-color:#C77700}
@@ -417,7 +429,7 @@ const CONFIG = {
   supabaseUrl: "https://qexfitgmhzpgengmbxqk.supabase.co",
   supabaseKey: "sb_publishable_h-VgO27UVILom4l6YFsSdA_wd46MdJf"   // clé publique, protégée par les règles d'accès de la base
 };
-const APP_VERSION = "2026.12.08-1945";
+const APP_VERSION = "2026.12.21-1245";
 const ETAPES = ["1-À contacter","2-Tentative en cours","3-RDV proposé","4-RDV fixé","5-RDV réalisé","6-Recontacter plus tard","7-Refus / hors cible"];
 const ET_COLORS = ["#8F9298","#5468A8","#C77700","#24346C","#2E7D32","#6B6E74","#B71C1C"];
 const LIEUX = ["Sur site client","Atelier Machelen","Atelier Anvers","Teams / visio","Téléphone","Salon / événement"];
@@ -531,7 +543,7 @@ const DemoStore = {
 // ===== Stockage Supabase =====
 const COLS = { soc:"soc", ref:"ref", contact:"contact", tel:"tel", mail:"mail", adr:"adr", pays:"pays", zone:"zone", statut:"statut",
   prio:"prio", objet:"objet", consigne:"consigne", resp:"resp", etape:"etape", nb:"nb", last:"last", relance:"relance",
-  dateRDV:"date_rdv", heure:"heure", duree:"duree", lieu:"lieu", agenda:"agenda", hist:"hist", entree:"entree", flag:"flag", interlocuteurs:"interlocuteurs", lat:"lat", lng:"lng", geo:"geo" };
+  dateRDV:"date_rdv", heure:"heure", duree:"duree", lieu:"lieu", agenda:"agenda", hist:"hist", entree:"entree", flag:"flag", interlocuteurs:"interlocuteurs", lat:"lat", lng:"lng", geo:"geo", actionQui:"action_qui", actionTxt:"action_txt", actionEch:"action_ech" };
 const JSONS = ["interlocuteurs"];
 const CCOLS = { prenom:"prenom", nom:"nom", societe:"societe", fonction:"fonction", email:"email", email2:"email2", tel:"tel", mobile:"mobile",
   adresse:"adresse", cp:"cp", ville:"ville", pays:"pays", notes:"notes", groupes:"groupes", source:"source" };
@@ -545,7 +557,7 @@ const OCOLS = { num:"num", dateOffre:"date_offre", clientNum:"client_num", proje
   validite:"validite", paiement:"paiement", livraison:"livraison", delai:"delai", contactMgh:"contact_mgh", statut:"statut", resp:"resp",
   target:"date_target", appel:"dernier_appel", relance:"relance", proba:"proba", motif:"motif", ficheId:"fiche_id", hist:"hist",
   pdfPath:"pdf_path", pdfNom:"pdf_nom", entree:"entree" };
-const NUMS = ["prio","nb","duree","montantHT","montantTTC","proba","ficheId","lat","lng"], DATES = ["last","relance","dateRDV","entree","du","au","dateOffre","validite","target","appel"];
+const NUMS = ["prio","nb","duree","montantHT","montantTTC","proba","ficheId","lat","lng"], DATES = ["actionEch","last","relance","dateRDV","entree","du","au","dateOffre","validite","target","appel"];
 let sb = null;
 const SupaStore = {
   user: "",
@@ -764,7 +776,7 @@ const Store = CONFIG.mode === "supabase" ? SupaStore : DemoStore;
 /* ===================== État de l'interface ===================== */
 const S = { jf: { type: "", email: "", days: "30", rec: null }, fiches: [], tournees: [], offres: [], contacts: [], pieces: [], recurrents: [], rsel: null, rdraft: null, rflt: { q: "", etat: "", hide: true, flag: false, dbl: false }, indispos: [], indForm: null, csel: null, cdraft: null, cq: "", pick: false, pickQ: "", osel: null, odraft: null, opendingFile: null,
   oflt: { q: "", statut: "", alerte: "", resp: "", open: "1" }, osort: ["relance", 1], view: "dash", role: "DM", sel: null, draft: null,
-  flt: { q: "", etape: "", pays: "", prio: "", resp: "", alerte: "", open: "1", flag: "", zones: [], compte: "" }, sort: ["relance", 1] };
+  flt: { q: "", etape: "", pays: "", prio: "", resp: "", alerte: "", open: "1", flag: "", zones: [], compte: "", action: "" }, sort: ["relance", 1] };
 try { const p = JSON.parse(localStorage.getItem("mgh-suivi-rdv-ui") || "{}"); if (p.role) S.role = p.role; if (p.flt) Object.assign(S.flt, p.flt); } catch (e) {}
 if (!Array.isArray(S.flt.zones)) S.flt.zones = [];
 try { S.agMode = localStorage.getItem("mgh-ag-mode") || "mois"; S.fmode = localStorage.getItem("mgh-fmode") || "liste"; S.cHide = localStorage.getItem("mgh-c-hide") === "1"; S.rflt.hide = localStorage.getItem("mgh-r-hide") !== "0"; } catch (e) {}
@@ -806,6 +818,7 @@ function viewDash() {
     </section>
     ${dashOffres()}
     ${recDash()}
+    ${actPanel()}
     <section class="panel span-7" aria-labelledby="h-ag">
       <h2><span class="lbl" id="h-ag">Agenda · RDV fixés à venir</span><button class="btn ghost small" data-view-go="agenda">Ouvrir l'agenda</button></h2>
       <div class="rows">${agenda.length ? agenda.map(f => `
@@ -854,6 +867,24 @@ function dashOffres() {
 }
 const rdvIn = x => S.fiches.filter(f => f.etape === ETAPES[3] && f.dateRDV && f.dateRDV >= x.du && f.dateRDV <= (x.au || x.du)).length;
 
+// Action à prendre par Damien ou l'assistante (colonnes action_qui, action_txt, action_ech)
+const ACT_QUI = ["Damien", "Assistante"];
+const hasAct = () => SupaStore.hasCol("action_qui");
+const actOn = f => hasAct() && !!f.actionQui && ACT_QUI.includes(f.actionQui);
+const actLate = f => actOn(f) && f.actionEch && String(f.actionEch).slice(0, 10) < isoToday();
+const actTag = (f, long) => actOn(f) ? `<span class="act-tag ${actLate(f) ? "late" : ""}" title="${esc((f.actionTxt || "Action à prendre") + (f.actionEch ? " · échéance " + fr(String(f.actionEch).slice(0, 10)) : ""))}">Action ${esc(f.actionQui)}${long && f.actionTxt ? " : " + esc(f.actionTxt) : ""}</span>` : "";
+function actPanel() {
+  if (!hasAct()) return "";
+  const L = S.fiches.filter(actOn).sort((a, b) => (String(a.actionEch || "9999")).localeCompare(String(b.actionEch || "9999")) || String(a.soc).localeCompare(String(b.soc)));
+  const who = S.role === "DM" ? ["Damien", "Assistante"] : ["Assistante", "Damien"], t = isoToday();
+  const col = q => { const M = L.filter(f => f.actionQui === q);
+    return `<div class="act-col"><h3 class="lbl">${q === "Damien" ? "Damien" : "Assistante"} <b class="num">${M.length}</b>${M.length ? `<button class="btn ghost small" data-act-go="${q}">Voir les fiches</button>` : ""}</h3><div class="rows">${M.length ? M.slice(0, 8).map(f => { const e = f.actionEch ? String(f.actionEch).slice(0, 10) : "";
+      return `<button class="row" data-open="${esc(f.id)}"><span class="r-date num" style="${e && e < t ? "color:var(--crit)" : ""}">${e ? fr(e).slice(0, 5) : "–"}<small>${e ? (e < t ? "en retard" : e === t ? "aujourd'hui" : dow(e)) : "sans échéance"}</small></span>
+        <span style="min-width:0"><span class="r-soc">${esc(f.soc)}</span><span class="r-sub">${esc(f.actionTxt || "Action à préciser")}</span></span><span>${prioHtml(f.prio)}</span></button>`; }).join("") + (M.length > 8 ? `<p class="empty">${M.length - 8} autre(s) : voir les fiches.</p>` : "") : `<p class="empty">Aucune action en attente.</p>`}</div></div>`; };
+  return `<section class="panel span-12 act-panel" aria-labelledby="h-act">
+    <h2><span class="lbl" id="h-act">Actions à prendre</span><span class="num" style="font-size:13px;color:var(--muted)">${L.length} action(s)${L.filter(actLate).length ? ` · <b style="color:var(--crit)">${L.filter(actLate).length} en retard</b>` : ""}</span></h2>
+    <div class="act-cols">${who.map(col).join("")}</div></section>`;
+}
 // Statut du compte (champ « Statut compte » de la fiche) : Client, Prospect, Ancien client
 const COMPTES = ["Client", "Prospect", "Ancien client"];
 function compteOf(f) { const v = String(f.statut || "").trim(); if (!v) return ""; const k = v.toLowerCase();
@@ -871,6 +902,7 @@ function filtered() {
     (!S.flt.etape || f.etape === S.flt.etape) && (!S.flt.pays || f.pays === S.flt.pays) &&
     (!(S.flt.zones || []).length || S.flt.zones.includes(zkey(f))) && (!S.flt.flag || !SupaStore.hasFlag || f.flag === true) && (!S.flt.prio || String(f.prio) === S.flt.prio) && (!S.flt.resp || f.resp === S.flt.resp) &&
     (!S.flt.alerte || (S.flt.alerte === "*" ? alerte(f) : alerte(f) === S.flt.alerte)) &&
+    (!S.flt.action || (S.flt.action === "*" ? actOn(f) : actOn(f) && f.actionQui === S.flt.action)) &&
     (!S.flt.compte || (S.flt.compte === "(non renseigné)" ? !compteOf(f) : compteOf(f) === S.flt.compte)) &&
     (S.flt.open !== "1" || S.flt.etape || !closed(f)));
   const [k, dir] = S.sort;
@@ -896,6 +928,7 @@ function viewFiches() {
         ${zoneSel()}
         <select id="f-prio" aria-label="Priorité">${prioOpts(S.flt.prio, "Toutes priorités")}</select>
         <select id="f-resp" aria-label="Responsable">${opts(RESP, S.flt.resp, "Tous responsables")}</select>
+        ${hasAct() ? `<select id="f-action" aria-label="Action à prendre"><option value="">Toutes fiches</option><option value="*" ${S.flt.action === "*" ? "selected" : ""}>Avec action à prendre</option>${ACT_QUI.map(q => `<option value="${q}" ${S.flt.action === q ? "selected" : ""}>Action : ${q}</option>`).join("")}</select>` : ""}
         <select id="f-compte" aria-label="Client ou prospect">${opts(COMPTES.concat(["(non renseigné)"]), S.flt.compte, "Clients et prospects")}</select>
         <label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="f-open" ${S.flt.open === "1" ? "checked" : ""}> Masquer réalisés / refus</label>
         ${SupaStore.hasFlag ? `<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="f-flag" ${S.flt.flag ? "checked" : ""}> Flag uniquement</label>` : ""}
@@ -909,7 +942,7 @@ function viewFiches() {
         <thead><tr>${SupaStore.hasFlag ? th("flag","⚑") : ""}${th("alerte","Alerte")}${th("soc","Société")}${th("compte","Compte")}${th("zone","Zone")}${th("prio","Prio")}${th("etape","Étape")}${th("relance","Relance")}${th("rdv","RDV")}${th("resp","Resp.")}${th("cree","Créée le")}${th("maj","Modifiée le")}</tr></thead>
         <tbody>${L.map(f => `<tr data-open="${esc(f.id)}" class="${String(S.sel) === String(f.id) ? "sel" : ""} ${closed(f) ? "closed" : ""} ${f.flag === true ? "flag" : ""}">
           ${SupaStore.hasFlag ? `<td style="width:40px">${flagBtn(f)}</td>` : ""}<td>${alHtml(alerte(f))}</td>
-          <td class="soc">${esc(f.soc)}<small>${esc([f.contact, f.objet].filter(Boolean).join(" · "))}</small></td>
+          <td class="soc">${esc(f.soc)}<small>${esc([f.contact, f.objet].filter(Boolean).join(" · "))}</small>${actTag(f, true)}</td>
           <td>${compteHtml(f)}</td><td class="num">${esc(zoneTxt(f))}</td><td>${prioHtml(f.prio)}</td><td>${pill(f.etape)}</td>
           <td class="num" style="${f.relance && f.relance <= isoToday() && !closed(f) ? "color:var(--crit);font-weight:700" : ""}">${fr(f.relance)}</td>
           <td class="num">${f.dateRDV ? fr(f.dateRDV) + (f.heure ? " " + esc(f.heure) : "") : ""}</td><td>${esc(f.resp)}</td>
@@ -917,7 +950,7 @@ function viewFiches() {
       </table></div>
       <div class="cards">${L.slice(0, 150).map(f => `<button class="card ${f.flag === true ? "flag" : ""}" data-open="${esc(f.id)}">
           <span class="top-l"><span class="soc">${f.flag === true ? "⚑ " : ""}${esc(f.soc)}</span>${prioHtml(f.prio)}</span>
-          <span>${pill(f.etape)} ${compteHtml(f)} ${alHtml(alerte(f))}</span>
+          <span>${pill(f.etape)} ${compteHtml(f)} ${alHtml(alerte(f))}</span>${actTag(f, true)}
           <span class="meta"><span>${esc(zoneTxt(f))}</span>${f.relance ? `<span>Relance ${fr(f.relance)}</span>` : ""}${f.dateRDV ? `<span>RDV ${fr(f.dateRDV)} ${esc(f.heure)}</span>` : ""}${f.entree ? `<span>Créée ${fCree(f)}</span>` : ""}${f.maj ? `<span>Modifiée ${fMaj(f, true)}</span>` : ""}</span>
         </button>`).join("")}${L.length > 150 ? `<p class="empty">150 premières fiches affichées : affinez la recherche.</p>` : ""}</div>`}
     </div>
@@ -932,7 +965,7 @@ function sheet() {
   const sel = (k, lab, list, cls = "") => `<div class="f ${cls}"><label for="d-${k}">${lab}</label><select id="d-${k}" data-k="${k}">${opts(list, f[k], "…")}</select></div>`;
   const ta = (k, lab) => `<div class="f full"><label for="d-${k}">${lab}</label><textarea id="d-${k}" data-k="${k}" rows="2">${esc(f[k])}</textarea></div>`;
   return `<aside class="sheet" aria-label="Fiche">
-    <div class="sheet-h"><div><h3>${esc(f.soc || "Nouvelle fiche")}</h3><small class="num">${esc(f.ref || (f.id ? "N° " + f.id : "Nouvelle fiche"))}${f.entree ? " · entrée le " + fr(f.entree) : ""}</small><div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">${pill(f.etape)} ${alHtml(a)}${SupaStore.hasFlag ? `<button class="btn small flag-toggle ${f.flag === true ? "on" : ""} w" id="d-flag" type="button" aria-pressed="${f.flag === true}">⚑ ${f.flag === true ? "Flag activé" : "Activer le flag"}</button>` : ""}</div></div>
+    <div class="sheet-h"><div><h3>${esc(f.soc || "Nouvelle fiche")}</h3><small class="num">${esc(f.ref || (f.id ? "N° " + f.id : "Nouvelle fiche"))}${f.entree ? " · entrée le " + fr(f.entree) : ""}</small><div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">${pill(f.etape)} ${alHtml(a)} ${actTag(f)}${SupaStore.hasFlag ? `<button class="btn small flag-toggle ${f.flag === true ? "on" : ""} w" id="d-flag" type="button" aria-pressed="${f.flag === true}">⚑ ${f.flag === true ? "Flag activé" : "Activer le flag"}</button>` : ""}</div></div>
       <button class="btn small" id="close" aria-label="Fermer la fiche">Fermer</button></div>
     <div class="sheet-b">
       <div><div class="lbl" style="margin-bottom:6px">Actions rapides</div><div class="quick">
@@ -955,6 +988,12 @@ function sheet() {
         <div class="f"><label for="d-prio">Priorité</label><select id="d-prio" data-k="prio">${prioOpts(f.prio, "…")}</select></div>${inp("nb","Nb tentatives","number")}
         ${inp("last","Dernier contact","date")}${inp("relance","Prochaine relance","date")}
         ${ta("objet","Objet du RDV")}${ta("consigne","Consigne Damien")}
+        ${hasAct() ? `<div class="f full act-box ${actOn(f) ? "on" : ""} ${actLate(f) ? "late" : ""}"><label>Action à prendre</label>
+          <input type="hidden" data-k="actionQui" value="${esc(f.actionQui)}">
+          <span class="seg" role="group" aria-label="Action à prendre par">${[["", "Aucune"], ["Damien", "Damien"], ["Assistante", "Assistante"]].map(([v, l]) => `<button type="button" data-act-qui="${v}" aria-pressed="${(f.actionQui || "") === v}">${l}</button>`).join("")}</span>
+          ${actOn(f) ? `<div class="act-fields"><div class="f"><label for="d-actionTxt">Action demandée</label><input id="d-actionTxt" data-k="actionTxt" type="text" maxlength="200" placeholder="Ex. rappeler le contact pour confirmer la date" value="${esc(f.actionTxt)}"></div>
+          <div class="f"><label for="d-actionEch">Échéance</label><input id="d-actionEch" data-k="actionEch" type="date" value="${esc(String(f.actionEch || "").slice(0, 10))}"></div>
+          <button class="btn small" data-q="actdone" type="button">Action faite</button></div>` : `<input type="hidden" data-k="actionTxt" value=""><input type="hidden" data-k="actionEch" value="">`}</div>` : ""}
       </fieldset>
       <fieldset><legend class="lbl">Rendez-vous</legend>
         ${inp("dateRDV","Date","date")}${inp("heure","Heure","time")}
@@ -2093,7 +2132,7 @@ function printList() {
   const crit = [F.q && "recherche « " + F.q + " »", F.etape, F.alerte && (F.alerte === "*" ? "avec alerte" : F.alerte), F.pays, (F.zones || []).length && "zones " + F.zones.map(zlab).join(", "), F.prio && "priorité " + prioLbl(F.prio), F.resp, F.compte, F.open === "1" && !F.etape && "réalisés et refus masqués"].filter(Boolean);
   const nCl = L.filter(f => compteOf(f) === "Client").length, nPr = L.filter(f => compteOf(f) === "Prospect").length;
   const nAl = L.filter(f => alerte(f)).length, nRdv = L.filter(f => f.etape === ETAPES[3]).length, nFlag = L.filter(f => f.flag === true).length;
-  const rows = L.map(f => `<tr class="${f.flag === true ? "p-flag" : ""}"><td><b>${f.flag === true ? "⚑ " : ""}${esc(f.soc)}</b>${f.ref ? `<br><span class="p-mut">${esc(f.ref)}</span>` : ""}</td><td>${compteOf(f) === "Client" ? "<b>Client</b>" : esc(compteOf(f))}</td><td>${esc(f.contact)}${f.tel ? `<br><span class="p-mut">${esc(f.tel)}</span>` : ""}</td>
+  const rows = L.map(f => `<tr class="${f.flag === true ? "p-flag" : ""}"><td><b>${f.flag === true ? "⚑ " : ""}${esc(f.soc)}</b>${f.ref ? `<br><span class="p-mut">${esc(f.ref)}</span>` : ""}${actOn(f) ? `<br><span class="p-act">Action ${esc(f.actionQui)} : ${esc(f.actionTxt)}${f.actionEch ? " (" + fr(String(f.actionEch).slice(0, 10)) + ")" : ""}</span>` : ""}</td><td>${compteOf(f) === "Client" ? "<b>Client</b>" : esc(compteOf(f))}</td><td>${esc(f.contact)}${f.tel ? `<br><span class="p-mut">${esc(f.tel)}</span>` : ""}</td>
     <td>${esc([f.pays, f.zone].filter(Boolean).join(" · "))}</td><td>${pPrio(f.prio)}</td><td>${esc(f.etape)}</td><td>${pAl(alerte(f))}</td>
     <td class="p-nw">${fr(f.relance)}</td><td class="p-nw">${f.dateRDV ? "<b>" + fr(f.dateRDV) + "</b><br>" + esc(f.heure) : ""}</td><td>${esc(f.resp)}</td><td>${esc(f.objet)}</td>
     <td class="p-nw">${fCree(f)}</td><td class="p-nw">${fMaj(f).replace("<small>", "<br><span class=\"p-mut\">").replace("</small>", "</span>")}</td></tr>`).join("");
@@ -2106,7 +2145,7 @@ function printFiche(f) {
   doPrint(printHead(f.soc || "Fiche", [f.ref, f.contact, f.modif && "modifiée le " + f.modif].filter(Boolean).join(" · "), "Fiche de rendez-vous") +
     `<div class="p-kpis">${pKpi("Étape", f.etape)}${pKpi("Priorité", prioLbl(f.prio), +f.prio === 0 && hasPrio(f.prio) ? "crit" : "")}${pKpi("Prochaine relance", fr(f.relance), a === "Relance due" ? "crit" : "")}${pKpi("Rendez-vous", f.dateRDV ? fr(f.dateRDV) + (f.heure ? " · " + f.heure : "") : "", f.dateRDV ? "ok" : "")}</div>
     ${a ? `<div class="p-alert">Alerte : ${esc(a)}</div>` : ""}
-    ${pSec("Société et contact")}<div class="p-grid">${kv("Contact principal", f.contact)}${kv("Compte", compteOf(f))}${kv("Téléphone", f.tel)}${kv("Mail", f.mail)}${kv("Adresse", f.adr, true)}${kv("Pays / zone", [f.pays, f.zone].filter(Boolean).join(" · "))}${intl(f).map((x, i) => kv("Interlocuteur " + (i + 1), [x.nom, x.fonction, x.tel, x.mail].filter(Boolean).join(" · "), true)).join("")}</div>
+    ${pSec("Société et contact")}<div class="p-grid">${kv("Contact principal", f.contact)}${kv("Compte", compteOf(f))}${actOn(f) ? kv("Action à prendre", f.actionQui + " : " + (f.actionTxt || "") + (f.actionEch ? " · échéance " + fr(String(f.actionEch).slice(0, 10)) : "")) : ""}${kv("Téléphone", f.tel)}${kv("Mail", f.mail)}${kv("Adresse", f.adr, true)}${kv("Pays / zone", [f.pays, f.zone].filter(Boolean).join(" · "))}${intl(f).map((x, i) => kv("Interlocuteur " + (i + 1), [x.nom, x.fonction, x.tel, x.mail].filter(Boolean).join(" · "), true)).join("")}</div>
     ${pSec("Pilotage")}<div class="p-grid">${kv("Responsable", f.resp)}${kv("Nb tentatives", f.nb)}${kv("Dernier contact", fr(f.last))}${kv("Date d'entrée", fr(f.entree))}${kv("Objet du RDV", f.objet, true)}${kv("Consigne Damien", f.consigne, true)}</div>
     ${f.dateRDV ? pSec("Rendez-vous") + `<div class="p-grid">${kv("Date", fr(f.dateRDV) + " (" + dow(f.dateRDV) + ")")}${kv("Heure", f.heure)}${kv("Durée", f.duree ? f.duree + " h" : "")}${kv("Lieu / format", f.lieu)}</div>` : ""}
     ${pSec("Historique")}${pHist(f.hist)}
@@ -2494,7 +2533,7 @@ $app.addEventListener("click", async e => {
   const ga = t.closest("[data-goto-alerte]"); if (ga) { Object.assign(S.flt, { alerte: ga.dataset.gotoAlerte, etape: "", q: "" }); saveUi(); go("fiches"); return; }
   const gv = t.closest("[data-view-go]"); if (gv) { go(gv.dataset.viewGo); return; }
   const so = t.closest("[data-sort]"); if (so) { const k = so.dataset.sort; S.sort = [k, S.sort[0] === k ? -S.sort[1] : 1]; render(); return; }
-  if (t.id === "f-reset") { S.flt = { q: "", etape: "", pays: "", prio: "", resp: "", alerte: "", open: "1", flag: "", zones: [], compte: "" }; S.zopen = false; saveUi(); render(); return; }
+  if (t.id === "f-reset") { S.flt = { q: "", etape: "", pays: "", prio: "", resp: "", alerte: "", open: "1", flag: "", zones: [], compte: "", action: "" }; S.zopen = false; saveUi(); render(); return; }
   if (t.id === "new") { newFiche(); return; }
   if (t.id === "close" || t.id === "cancel") { S.sel = null; S.draft = null; S.pending = false; if (S.back) { S.view = S.back; S.back = null; } render(); return; }
   if (t.id === "del") { S.confirmDel = S.draft.id; render(); return; }
@@ -2557,6 +2596,10 @@ $app.addEventListener("click", async e => {
   if (t.id === "ics") { readDraft(); if (!S.draft.dateRDV) { toast("Indiquez d'abord la date du RDV"); return; }
     { const x = indConflit(S.draft.dateRDV, S.draft.heure, S.draft.duree); if (x) { toast(indMsg(x, S.draft.heure), 6000); return; } } icsFor(S.draft); toast("Fichier .ics téléchargé : ouvrez-le pour l'ajouter à Outlook"); return; }
   if (t.id === "reset-demo") { DemoStore.reset(); Object.assign(S, await DemoStore.load()); toast("Données de démonstration réinitialisées"); render(); return; }
+  const aq = t.closest("[data-act-qui]"); if (aq) { readDraft(); const d = S.draft, v = aq.dataset.actQui;
+    if (!v) { d.actionQui = ""; d.actionTxt = ""; d.actionEch = ""; } else { d.actionQui = v; if (!d.actionEch) d.actionEch = addDays(isoToday(), 2); }
+    render(); if (v) setTimeout(() => document.getElementById("d-actionTxt")?.focus(), 0); return; }
+  const ag = t.closest("[data-act-go]"); if (ag) { S.flt = { q: "", etape: "", pays: "", prio: "", resp: "", alerte: "", open: "", flag: "", zones: [], compte: "", action: ag.dataset.actGo }; go("fiches"); return; }
   const q = t.closest("[data-q]");
   if (q) { readDraft(); const d = S.draft, today = isoToday();
     if (q.dataset.q === "noanswer") { d.nb = (+d.nb || 0) + 1; d.last = today; if (d.etape === ETAPES[0]) d.etape = ETAPES[1]; if (!d.relance || d.relance <= today) d.relance = addDays(today, 3); note("appel sans réponse", "Sans réponse"); }
@@ -2566,11 +2609,13 @@ $app.addEventListener("click", async e => {
     if (q.dataset.q === "propose") { d.etape = ETAPES[2]; d.last = today; if (!d.relance) d.relance = addDays(today, 3); note("créneau proposé", "Appel"); }
     if (q.dataset.q === "fixed") { d.etape = ETAPES[3]; d.last = today; d.relance = ""; note("RDV fixé", "RDV"); }
     if (q.dataset.q === "done") { d.etape = ETAPES[4]; note("RDV réalisé", "Visite"); }
+    if (q.dataset.q === "actdone") { note("Action faite (" + d.actionQui + ")" + (d.actionTxt ? " : " + d.actionTxt : ""), ""); d.actionQui = ""; d.actionTxt = ""; d.actionEch = ""; toast("Action marquée comme faite : enregistrez la fiche", 4000); }
     if (q.dataset.q === "cancel") { const was = d.dateRDV ? " du " + fr(d.dateRDV) + (d.heure ? " à " + d.heure : "") : ""; d.etape = ETAPES[1]; d.dateRDV = ""; d.heure = ""; d.last = today; if (!d.relance || d.relance <= today) d.relance = addDays(today, 3); note("RDV" + was + " annulé", "RDV"); }
     render(); if (q.dataset.q === "fixed") setTimeout(() => document.getElementById("d-dateRDV")?.focus(), 0); return; }
   if (t.id === "addnote") { readDraft(); const v = document.getElementById("note").value.trim(); S.ntype = document.getElementById("note-type").value; if (v) { note(v, S.ntype === "Note" ? "" : S.ntype); render(); } return; }
   if (t.id === "save") { readDraft(); const d = S.draft;
     if (!d.soc.trim()) { toast("Indiquez le nom de la société"); document.getElementById("d-soc").focus(); return; }
+    if (d.actionQui && !String(d.actionTxt || "").trim()) { toast("Décrivez l'action à prendre, ou choisissez Aucune"); document.getElementById("d-actionTxt")?.focus(); return; }
     let auto = false;
     if (d.dateRDV && [ETAPES[0], ETAPES[1], ETAPES[2], ETAPES[5]].includes(d.etape)) {
       d.etape = ETAPES[3]; d.relance = ""; d.last = isoToday(); auto = true;
@@ -2646,7 +2691,7 @@ $app.addEventListener("change", async e => {
   if (e.target.id === "s-freq") { const j = document.getElementById("s-jour"); if (j) j.disabled = e.target.value !== "hebdomadaire"; return; }
   if (e.target.id === "of-open") { S.oflt.open = e.target.checked ? "1" : ""; render(); return; }
   if (e.target.dataset && e.target.dataset.ok) { readODraft(); if (e.target.dataset.ok === "ficheId") render(); return; }
-  const t = e.target, map = { "f-etape":"etape", "f-pays":"pays", "f-prio":"prio", "f-resp":"resp", "f-alerte":"alerte", "f-compte":"compte" };
+  const t = e.target, map = { "f-etape":"etape", "f-pays":"pays", "f-prio":"prio", "f-resp":"resp", "f-alerte":"alerte", "f-compte":"compte", "f-action":"action" };
   if (map[t.id]) { S.flt[map[t.id]] = t.value; saveUi(); render(); }
   const jmap = { "jf-type":"type", "jf-email":"email", "jf-days":"days" };
   if (jmap[t.id]) { S.jf[jmap[t.id]] = t.value; await loadJournal(); render(); return; }

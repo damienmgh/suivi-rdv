@@ -267,6 +267,13 @@ td .act-tag{display:block;width:max-content}
 .ag-ind-panel h2{display:flex;align-items:center;gap:8px}
 .ag-list{margin-top:16px}
 .ag-num{border:0;background:none;cursor:pointer;font:inherit}
+.ag-cons{display:block;width:100%;text-align:left;border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:600;line-height:1.3;padding:3px 6px;background:var(--accent);color:var(--accent-ink);white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;border-radius:2px}
+.ag-cons b{font-family:var(--f-cond);opacity:.8;font-size:11px}
+.ag-cons.p-assistante{background:color-mix(in srgb,var(--accent) 70%,var(--surface))}
+.ag-cell .ag-cons.first{margin-right:-7px;border-radius:2px 0 0 2px}.ag-cell .ag-cons.mid{margin:0 -7px;border-radius:0;width:calc(100% + 14px)}.ag-cell .ag-cons.last{margin-left:-7px;border-radius:0 2px 2px 0;width:calc(100% + 7px)}
+.ag-cell .ag-cons.first{width:calc(100% + 7px)}
+.tg-cr{background:var(--surface-2)}.tg-cl{font-size:10px}
+.ag-cons-panel h2{display:flex;align-items:center;gap:8px}
 .ag-head .seg{margin-left:4px}
 .tg-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:4px}
 .tg{display:grid;min-width:720px}
@@ -430,7 +437,7 @@ const CONFIG = {
   supabaseUrl: "https://qexfitgmhzpgengmbxqk.supabase.co",
   supabaseKey: "sb_publishable_h-VgO27UVILom4l6YFsSdA_wd46MdJf"   // clé publique, protégée par les règles d'accès de la base
 };
-const APP_VERSION = "2026.12.21-1315";
+const APP_VERSION = "2026.12.23-1830";
 const ETAPES = ["1-À contacter","2-Tentative en cours","3-RDV proposé","4-RDV fixé","5-RDV réalisé","6-Recontacter plus tard","7-Refus / hors cible"];
 const ET_COLORS = ["#8F9298","#5468A8","#C77700","#24346C","#2E7D32","#6B6E74","#B71C1C"];
 const LIEUX = ["Sur site client","Atelier Machelen","Atelier Anvers","Teams / visio","Téléphone","Salon / événement"];
@@ -775,7 +782,7 @@ const SupaStore = {
 const Store = CONFIG.mode === "supabase" ? SupaStore : DemoStore;
 
 /* ===================== État de l'interface ===================== */
-const S = { jf: { type: "", email: "", days: "30", rec: null }, fiches: [], tournees: [], offres: [], contacts: [], pieces: [], recurrents: [], rsel: null, rdraft: null, rflt: { q: "", etat: "", hide: true, flag: false, dbl: false }, indispos: [], indForm: null, csel: null, cdraft: null, cq: "", pick: false, pickQ: "", osel: null, odraft: null, opendingFile: null,
+const S = { jf: { type: "", email: "", days: "30", rec: null }, fiches: [], tournees: [], offres: [], contacts: [], pieces: [], recurrents: [], rsel: null, rdraft: null, rflt: { q: "", etat: "", hide: true, flag: false, dbl: false }, indispos: [], indForm: null, consAg: [], consForm: null, csel: null, cdraft: null, cq: "", pick: false, pickQ: "", osel: null, odraft: null, opendingFile: null,
   oflt: { q: "", statut: "", alerte: "", resp: "", open: "1", action: "" }, osort: ["relance", 1], view: "dash", role: "DM", sel: null, draft: null,
   flt: { q: "", etape: "", pays: "", prio: "", resp: "", alerte: "", open: "1", flag: "", zones: [], compte: "", action: "" }, sort: ["relance", 1] };
 try { const p = JSON.parse(localStorage.getItem("mgh-suivi-rdv-ui") || "{}"); if (p.role) S.role = p.role; if (p.flt) Object.assign(S.flt, p.flt); } catch (e) {}
@@ -1869,6 +1876,8 @@ function timeGrid(days, detailed) {
   const hours = []; for (let h = H0; h <= H1; h++) hours.push(h);
   const head = `<div class="tg-corner"></div>` + days.map((d, i) => `<button class="tg-dh ${d === today ? "today" : ""}" data-ag-day="${d}">${JOURS_L[(new Date(+d.slice(0,4), +d.slice(5,7) - 1, +d.slice(8)).getDay() + 6) % 7].slice(0, detailed ? 20 : 3)}${detailed ? "" : "."} <b>${Number(d.slice(8))}</b>${detailed ? " " + MOIS[Number(d.slice(5,7)) - 1] : ""}</button>`).join("");
   const untimed = days.map(d => all.filter(f => f.dateRDV === d && minOf(f.heure) === null)), indFull = days.map(d => indDay(d).filter(x => !(x.h1 && x.h2)));
+  const consR = days.map(d => consDay(d));
+  const consRow = consR.some(L => L.length) ? `<div class="tg-lbl tg-ad tg-cl">consignes</div>` + consR.map((L, i) => `<div class="tg-ad tg-cr">${L.map(x => consChip(x, days[i])).join("")}</div>`).join("") : "";
   const allday = untimed.some(L => L.length) || indFull.some(L => L.length) ? `<div class="tg-lbl tg-ad">journée</div>` + untimed.map((L, i) => `<div class="tg-ad">${indFull[i].map(indChip).join("")}${L.map(agChip).join("")}</div>`).join("") : "";
   const cols = days.map(d => {
     const ev = all.filter(f => f.dateRDV === d && minOf(f.heure) !== null).map(f => { const s = minOf(f.heure), e = s + Math.round((+f.duree || 2) * 60); return { f, s, e }; }).sort((a, b) => a.s - b.s);
@@ -1884,12 +1893,13 @@ function timeGrid(days, detailed) {
     const nowLine = d === today && nowMin >= H0 * 60 && nowMin <= (H1 + 1) * 60 ? `<div class="tg-now" style="top:${(nowMin - H0 * 60) / 60 * HPX}px"></div>` : "";
     return `<div class="tg-col ${d === today ? "today" : ""}" style="height:${(H1 - H0 + 1) * HPX}px">${ind}${blocks}${nowLine}</div>`; }).join("");
   const lbls = `<div class="tg-hours" style="height:${(H1 - H0 + 1) * HPX}px">${hours.map(h => `<span style="top:${(h - H0) * HPX}px">${pad(h)}:00</span>`).join("")}</div>`;
-  return `<div class="tg" style="grid-template-columns:56px repeat(${days.length}, minmax(0,1fr))">${head}${allday}${lbls}${cols}</div>`;
+  return `<div class="tg" style="grid-template-columns:56px repeat(${days.length}, minmax(0,1fr))">${head}${consRow}${allday}${lbls}${cols}</div>`;
 }
 /* ---------- Indisponibilités (stockées dans parametres, clé « indispos ») ---------- */
 async function loadIndispos(force) {
   if (CONFIG.mode !== "supabase") return; if (!force && loadIndispos.t && Date.now() - loadIndispos.t < 60000) return;
   try { const p = await SupaStore.param("indispos"); S.indispos = Array.isArray(p && p.valeur) ? p.valeur : []; loadIndispos.t = Date.now(); } catch (e) { if (force) throw e; }
+  try { const c = await SupaStore.param("consignes_ag"); S.consAg = Array.isArray(c && c.valeur) ? c.valeur : []; } catch (e) {}
 }
 const indAu = x => x.au && x.au >= x.du ? x.au : x.du;
 const indDay = d => (S.indispos || []).filter(x => d >= x.du && d <= indAu(x));
@@ -1927,6 +1937,29 @@ async function indSave(list, okMsg) {
   try { await SupaStore.setParam("indispos", list); S.indispos = list; loadIndispos.t = Date.now(); toast(okMsg, 5000); return true; }
   catch (err) { toast("Enregistrement impossible : " + err.message, 6000); return false; }
 }
+/* ---------- Consignes du calendrier (parametres, clé « consignes_ag ») : texte affiché en haut de chaque jour, sur une ou plusieurs journées ---------- */
+const consDay = d => (S.consAg || []).filter(x => d >= x.du && d <= indAu(x)).sort((a, b) => a.du.localeCompare(b.du));
+const consPer = x => x.du === indAu(x) ? "le " + fr(x.du) : "du " + fr(x.du) + " au " + fr(indAu(x));
+function consChip(x, d) { const pos = x.du === indAu(x) ? "one" : d === x.du ? "first" : d === indAu(x) ? "last" : "mid";
+  return `<button type="button" class="ag-cons ${pos} ${x.pour ? "p-" + x.pour.toLowerCase() : ""}" data-cons-edit="${esc(x.id)}" title="${esc("Consigne " + consPer(x) + (x.pour ? " · pour " + x.pour : "") + " : " + x.texte)}">${x.pour ? `<b>${esc(x.pour === "Damien" ? "DM" : "Ass.")}</b> ` : ""}${esc(x.texte)}</button>`; }
+function consPanel() {
+  const ro = S.access === "lecture", F = S.consForm, today = isoToday();
+  const L = (S.consAg || []).filter(x => indAu(x) >= today).sort((a, b) => a.du.localeCompare(b.du));
+  const form = F ? `<form id="cons-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:end;margin:0 0 12px">
+      <div class="f"><label for="cons-du">Du</label><input id="cons-du" type="date" required value="${esc(F.du)}"></div>
+      <div class="f"><label for="cons-au">Au (inclus)</label><input id="cons-au" type="date" value="${esc(F.au)}"></div>
+      <div class="f"><label for="cons-pour">Pour</label><select id="cons-pour"><option value="">Tous</option>${ACT_QUI.map(q => `<option ${F.pour === q ? "selected" : ""}>${q}</option>`).join("")}</select></div>
+      <div class="f" style="grid-column:1/-1"><label for="cons-txt">Consigne</label><input id="cons-txt" type="text" maxlength="160" required placeholder="Ex. pas de RDV avant 10 h, priorité clients Hainaut, salon Maintenance Lille…" value="${esc(F.texte)}"></div>
+      <span style="display:flex;gap:8px;grid-column:1/-1">${F.id ? `<button class="btn small ghost" type="button" data-cons-del="${esc(F.id)}" style="color:var(--crit)">${S.consDel === F.id ? "Confirmer la suppression" : "Supprimer"}</button>` : ""}<span style="flex:1"></span><button class="btn small" type="button" id="cons-cancel">Annuler</button><button class="btn small primary" type="submit">Enregistrer</button></span></form>` : "";
+  return `<section class="panel ag-cons-panel"><h2><span class="lbl">Consignes du calendrier</span>${ro || F ? "" : `<button class="btn small" id="cons-new" type="button" style="margin-left:auto">+ Consigne</button>`}</h2>${form}
+    <div class="rows">${L.length ? L.map(x => `<button class="row" type="button" data-cons-edit="${esc(x.id)}" style="grid-template-columns:120px minmax(0,1fr) auto"><span class="r-date num">${fr(x.du).slice(0, 5)}${x.du !== indAu(x) ? " → " + fr(indAu(x)).slice(0, 5) : ""}<small>${x.du === indAu(x) ? dow(x.du) : (Math.round((new Date(indAu(x)) - new Date(x.du)) / 864e5) + 1) + " jours"}</small></span>
+      <span style="min-width:0"><span class="r-soc" style="white-space:normal">${esc(x.texte)}</span><span class="r-sub">${x.pour ? "Pour " + esc(x.pour) : "Pour tous"}${x.par ? " · ajouté par " + esc(String(x.par).split("@")[0]) : ""}</span></span><span class="lbl" style="font-size:11px">${ro ? "" : "Modifier"}</span></button>`).join("") : `<p class="empty">Aucune consigne à venir.</p>`}</div></section>`;
+}
+async function consSave(list, okMsg) {
+  try { await SupaStore.setParam("consignes_ag", list); S.consAg = list; toast(okMsg, 4000); return true; }
+  catch (err) { toast("Enregistrement impossible : " + err.message, 6000); return false; }
+}
+async function consFresh() { try { const c = await SupaStore.param("consignes_ag"); S.consAg = Array.isArray(c && c.valeur) ? c.valeur : []; } catch (e) {} }
 function viewAgenda() {
   const today = isoToday(); if (!S.agDate) S.agDate = today; const mode = S.agMode || "mois", D = S.agDate;
   const all = agRdv(); let title = "", body = "", list = [], listTitle = "";
@@ -1937,7 +1970,7 @@ function viewAgenda() {
     let grid = ["lun.","mar.","mer.","jeu.","ven.","sam.","dim."].map(d => `<div class="ag-dow">${d}</div>`).join("");
     for (let i = 0; i < cells; i++) { const d = addDays(start, i), L = byDay[d] || [];
       const I = indDay(d);
-      grid += `<div class="ag-cell ${d.slice(0, 7) !== ym ? "out" : ""} ${i % 7 >= 5 ? "we" : ""} ${d === today ? "today" : ""} ${I.some(x => !(x.h1 && x.h2)) ? "indispo" : ""}"><button class="ag-num" data-ag-day="${d}" aria-label="Voir le ${fr(d)}">${Number(d.slice(8))}</button>${I.map(indChip).join("")}${L.map(agChip).join("")}</div>`; }
+      grid += `<div class="ag-cell ${d.slice(0, 7) !== ym ? "out" : ""} ${i % 7 >= 5 ? "we" : ""} ${d === today ? "today" : ""} ${I.some(x => !(x.h1 && x.h2)) ? "indispo" : ""}"><button class="ag-num" data-ag-day="${d}" aria-label="Voir le ${fr(d)}">${Number(d.slice(8))}</button>${consDay(d).map(x => consChip(x, d)).join("")}${I.map(indChip).join("")}${L.map(agChip).join("")}</div>`; }
     title = MOIS[m - 1] + " " + y; body = `<div class="ag-grid">${grid}</div>`;
     list = all.filter(f => f.dateRDV.startsWith(ym)); listTitle = "RDV du mois";
   } else if (mode === "semaine") {
@@ -1954,6 +1987,7 @@ function viewAgenda() {
       <button class="btn small" id="ag-today">Aujourd'hui</button><span class="seg">${seg}</span>
       <span class="count num">${list.filter(f => f.etape === ETAPES[3]).length} RDV fixé(s) · ${list.filter(f => f.etape === ETAPES[4]).length} réalisé(s)</span>
     </div>${body}
+    ${consPanel()}
     ${indPanel()}
     <section class="panel ag-list"><h2><span class="lbl">${listTitle}</span></h2><div class="rows">${list.length ? list.map(f => agRow(f, mode !== "jour")).join("") : `<p class="empty">Aucun RDV sur cette période.</p>`}</div></section>`;
 }
@@ -2586,6 +2620,12 @@ $app.addEventListener("click", async e => {
     render(); return; }
   if (t.id === "ag-today") { S.agDate = isoToday(); render(); return; }
   if (t.id === "ind-new") { const d = S.agDate || isoToday(); S.indForm = { du: d, au: d, jour: true, h1: "", h2: "", motif: "" }; S.indDel = null; render(); setTimeout(() => document.getElementById("ind-du")?.focus(), 0); return; }
+  if (t.id === "cons-new") { const d = S.agDate || isoToday(); S.consForm = { id: "", du: d, au: d, pour: "", texte: "" }; S.consDel = null; render(); setTimeout(() => { document.querySelector(".ag-cons-panel")?.scrollIntoView({ block: "center" }); document.getElementById("cons-txt")?.focus(); }, 0); return; }
+  if (t.id === "cons-cancel") { S.consForm = null; S.consDel = null; render(); return; }
+  const ce = t.closest("[data-cons-edit]"); if (ce && S.view === "agenda") { if (S.access === "lecture") return; const x = (S.consAg || []).find(y => y.id === ce.dataset.consEdit); if (!x) return;
+    S.consForm = { id: x.id, du: x.du, au: indAu(x), pour: x.pour || "", texte: x.texte }; S.consDel = null; render(); setTimeout(() => { document.querySelector(".ag-cons-panel")?.scrollIntoView({ block: "center" }); document.getElementById("cons-txt")?.focus(); }, 0); return; }
+  const cd = t.closest("[data-cons-del]"); if (cd) { const id = cd.dataset.consDel; if (S.consDel !== id) { S.consDel = id; render(); return; }
+    await consFresh(); if (await consSave((S.consAg || []).filter(y => y.id !== id), "Consigne supprimée")) { S.consDel = null; S.consForm = null; render(); } return; }
   if (t.id === "ind-cancel") { S.indForm = null; render(); return; }
   const indl = t.closest("[data-ind-del]"); if (indl) { const id = indl.dataset.indDel; if (S.indDel !== id) { S.indDel = id; render(); return; }
     try { await loadIndispos(true); } catch (e) {} const x = S.indispos.find(y => y.id === id);
@@ -2659,6 +2699,15 @@ $app.addEventListener("input", e => {
   if (t.id === "q") { S.flt.q = t.value; clearTimeout(render.h); render.h = setTimeout(() => { saveUi(); render(); const q = document.getElementById("q"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 180); }
 });
 $app.addEventListener("submit", async e => {
+  if (e.target.id === "cons-form") { e.preventDefault();
+    const v = id => document.getElementById(id).value.trim(), F = S.consForm || {};
+    const x = { id: F.id || "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), du: v("cons-du"), au: v("cons-au") || v("cons-du"), pour: v("cons-pour"), texte: v("cons-txt"), par: SupaStore.user || "", cree: new Date().toISOString() };
+    S.consForm = { ...x };
+    if (!x.du || !x.texte) { toast("Indiquez la date et le texte de la consigne"); return; }
+    if (x.au < x.du) { toast("La date de fin précède la date de début"); return; }
+    await consFresh(); const old = (S.consAg || []).find(y => y.id === x.id); if (old) { x.par = old.par || x.par; x.cree = old.cree || x.cree; x.modifPar = SupaStore.user || ""; }
+    if (await consSave((S.consAg || []).filter(y => y.id !== x.id).concat([x]), old ? "Consigne modifiée" : "Consigne ajoutée " + consPer(x))) { S.consForm = null; render(); }
+    return; }
   if (e.target.id !== "ind-form") return; e.preventDefault();
   const v = id => document.getElementById(id).value.trim(), jour = document.getElementById("ind-jour").checked;
   const x = { id: "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), du: v("ind-du"), au: v("ind-au") || v("ind-du"), h1: jour ? "" : v("ind-h1"), h2: jour ? "" : v("ind-h2"), motif: v("ind-motif"), par: SupaStore.user || "", cree: new Date().toISOString() };
@@ -2672,6 +2721,7 @@ $app.addEventListener("submit", async e => {
   if (await indSave((S.indispos || []).concat([x]), "Indisponibilité enregistrée" + (R.length ? ". Attention : " + R.length + " RDV déjà fixé(s) sur cette période, à déplacer : " + R.map(f => f.soc + " " + fr(f.dateRDV)).join(", ") : ""))) { S.indForm = null; render(); }
 }, true);
 $app.addEventListener("change", async e => {
+  if (e.target.id === "cons-du" || e.target.id === "ind-du") { const au = document.getElementById(e.target.id === "cons-du" ? "cons-au" : "ind-au"); if (au && (!au.value || au.value < e.target.value)) au.value = e.target.value; return; }
   if (e.target.id === "ind-jour") { S.indForm = { du: document.getElementById("ind-du").value, au: document.getElementById("ind-au").value, jour: e.target.checked, h1: document.getElementById("ind-h1").value, h2: document.getElementById("ind-h2").value, motif: document.getElementById("ind-motif").value }; render(); return; }
   if (e.target.id === "r-import" && e.target.files[0]) { const file = e.target.files[0];
     try { const list = await readRecFile(file); S.rimport = { file: file.name, ...prepareRecImport(list) }; render(); }
